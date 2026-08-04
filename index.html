@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SelfPay — Service Status</title>
   <style>
-    /* Same design system as the Terminal_MaintenanceUpdates email template. */
     :root { --brand: #080FAA; --link: #393FBB; --body: #4a5568; --muted: #8795a7; --bg: #f2f4f6; --chip-bg: #fdf3d7; --chip-ink: #8a6d1a; --ok: #167a3d; --down: #b3261e; }
     * { box-sizing: border-box; margin: 0; }
     body { font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); min-height: 100vh; }
@@ -30,16 +29,21 @@
     .fetched { font-variant-numeric: tabular-nums; }
     a { color: var(--link); }
     @media only screen and (max-width: 620px) {
-      .wrap { padding: 16px 8px; }
-      .card { padding: 24px 20px; border-radius: 0; }
+      .wrap { padding: 0 0 16px; }
+      header { padding: 16px 16px 12px; }
+      header img { width: 120px; }
+      .lang button { padding: 9px 16px; }
+      .card { padding: 24px 20px; margin-bottom: 8px; border-radius: 0; }
       h1 { font-size: 20px; }
+      .when { overflow-wrap: anywhere; }
+      footer { padding: 8px 16px 0; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header>
-      <img src="{{LOGO}}" alt="SelfPay">
+      <img src="logo.png" alt="SelfPay">
       <div class="lang" role="group" aria-label="Language">
         <button id="lang-en" type="button">EN</button>
         <button id="lang-ro" type="button">RO</button>
@@ -62,8 +66,6 @@
       <div id="upcoming"></div>
     </div>
 
-    <!-- Subscription form placeholder: embed the SendGrid-hosted signup form link here once it exists. -->
-
     <footer>
       <span id="fetched" class="fetched"></span><br>
       <span id="footer-note"></span>
@@ -73,7 +75,6 @@
   <script>
     "use strict";
 
-    // The public maintenance blob for this environment. ?blob=<url> overrides it for testing.
     const BLOB_URL = "https://REPLACE-WITH-PUBLIC-BLOB-URL/maintenance.json";
     const REFRESH_MS = 30_000;
     const SUPPORTED_SCHEMA_VERSION = 1;
@@ -141,7 +142,6 @@
       ?? (navigator.language?.toLowerCase().startsWith("ro") ? "ro" : "en");
     let t = STRINGS[lang] ?? STRINGS.en;
 
-    // undefined = first fetch pending; null = feed unreadable; array = validated windows.
     let lastWindows;
     let lastCheckedUtc = null;
 
@@ -159,8 +159,6 @@
       stamp();
     }
 
-    // Live-only rendering: any fetch or shape problem shows the unavailable state and NO window
-    // data — a broken feed must never present itself as "all clear" or show stale windows.
     async function refresh() {
       try {
         const response = await fetch(blobUrl, { cache: "no-store" });
@@ -175,7 +173,6 @@
       stamp();
     }
 
-    // Mirrors the kiosk's read validation in spirit: exactly the fields the wire contract has.
     function validate(document_) {
       if (!Array.isArray(document_?.versions)) throw new Error("no versions");
       const version = document_.versions.find(v => v?.schemaVersion === SUPPORTED_SCHEMA_VERSION);
@@ -235,7 +232,6 @@
 
         const when = document.createElement("div");
         when.className = "when";
-        // An unplanned window's end is an operational bound, not a promise — never present it as an ETA.
         when.textContent = w.type === "unplanned" && isActive
           ? t.started(fmt(w.starts))
           : fmt(w.starts) + " — " + fmt(w.ends);
